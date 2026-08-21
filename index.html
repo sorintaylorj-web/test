@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/industry-51e13e64-ce37-4425-a565-4307d3f01552/styles.css" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" />
+<script src="_ds/industry-51e13e64-ce37-4425-a565-4307d3f01552/_ds_bundle.js"></script>
+<title>대규모 조직의 Dropbox 폴더 구조</title>
+<style>
+/* Slide layout and projection-scale sizing only; every color, font, radius and
+   shadow comes from the Industry token sheet. Latin sets in Barlow / Barlow
+   Condensed, Hangul falls through to Noto Sans KR. */
+deck-stage {
+  --font-heading: "Barlow Condensed", "Noto Sans KR", sans-serif;
+  --font-body: "Barlow", "Noto Sans KR", sans-serif;
+  --type-display: 240px;
+  --type-title: 88px;
+  --type-subtitle: 40px;
+  --type-body: 34px;
+  --type-small: 28px;
+  --type-kicker: 24px;
+  --pad-x: 120px;
+  --page-foot-note: "내부용 · 2026";
+  --pad-top: 96px;
+  --pad-bottom: 120px;
+  --baseline: 48px;
+  counter-reset: page;
+}
+
+.slide {
+  display: flex; flex-direction: column; isolation: isolate;
+  background: var(--color-bg); color: var(--color-text);
+  font-family: var(--font-body); text-wrap: pretty;
+  padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+  counter-increment: page;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  word-break: keep-all;
+}
+
+/* the board: the whole modular grid, drawn — four 384px modules, 48px
+   gutters; seven row groups at pitch 120 (96px cell + 24px caption row) */
+.board {
+  --board-rule: color-mix(in srgb, var(--color-divider) 50%, transparent);
+  position: absolute; z-index: -1;
+  left: var(--pad-x); top: calc(2.5 * var(--baseline));
+  width: calc(1680px + 1px); height: calc(17.5 * var(--baseline) + 1px);
+  border: 1px solid var(--board-rule, var(--color-divider));
+  background-origin: border-box; background-clip: border-box;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, var(--board-rule) 0 1px, transparent 1px 120px),
+    repeating-linear-gradient(to bottom, transparent 0 96px, var(--board-rule) 96px 97px, transparent 97px 120px),
+    repeating-linear-gradient(to right, var(--board-rule) 0 1px, transparent 1px 432px),
+    repeating-linear-gradient(to right, transparent 0 384px, var(--board-rule) 384px 385px, transparent 385px 432px);
+}
+
+.kicker {
+  position: absolute; top: calc(2 * var(--baseline) - 1cap);
+  left: var(--pad-x); text-box: trim-both cap alphabetic;
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: var(--type-kicker); letter-spacing: 0.08em;
+  color: var(--color-accent); font-feature-settings: "tnum" 1;
+}
+.k-right { left: auto; right: var(--pad-x); }
+.slide-title {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: var(--type-title); line-height: calc(2 * var(--baseline));
+  letter-spacing: -0.01em; margin: 0; text-box: trim-both cap alphabetic;
+}
+.pin-bottom { position: absolute; left: var(--pad-x); right: var(--pad-x); bottom: calc(var(--pad-bottom) + var(--baseline) / 2); }
+.meta { display: flex; align-items: baseline; gap: 18px; font-size: var(--type-kicker); color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.meta span { text-box: trim-both cap alphabetic; }
+
+/* page furniture — number + imprint, baseline on the 936 caption rule */
+.page-foot {
+  position: absolute; left: var(--pad-x); bottom: calc(var(--pad-bottom) + var(--baseline) / 2);
+  font-size: var(--type-kicker);
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  text-box: trim-both cap alphabetic;
+}
+.page-foot::before { content: counter(page) " · "; font-feature-settings: "tnum" 1; }
+.page-foot::after { content: var(--page-foot-note); }
+deck-stage[data-no-page-furniture] .page-foot { display: none !important; }
+.divider .page-foot { color: color-mix(in srgb, var(--color-bg) 55%, transparent); }
+/* the imprint stays on the text axis — the split's copy is on the left */
+
+/* cover and close */
+.cover { justify-content: flex-start; }
+.cover .rise { position: absolute; inset: 0 var(--pad-x); }
+.display {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: var(--type-display); line-height: calc(6 * var(--baseline));
+  letter-spacing: -0.02em; margin: 0;
+  margin-top: calc(12.5 * var(--baseline) - 1cap);
+  text-box: trim-both cap alphabetic;
+}
+.cover-sub { font-size: var(--type-small); line-height: var(--baseline); margin: 0;
+  position: absolute; left: 0; max-width: 768px;
+  top: calc(14.5 * var(--baseline) - 1cap);
+  text-box: trim-both cap alphabetic; }
+.cover-sub-a { left: 0; max-width: 384px; }
+.cover-sub-b { left: 432px; max-width: 816px; }
+
+/* contents */
+.toc { position: absolute; inset: 0 var(--pad-x); font-size: var(--type-subtitle); }
+.toc-row { position: absolute; left: 0; right: 0; top: calc(9.5 * var(--baseline)); }
+.toc-row > span { text-box: trim-both cap alphabetic; position: absolute; top: calc(-1cap); }
+.toc-row > .toc-label { left: 432px; }
+.toc-num { font-size: var(--type-kicker); color: var(--color-accent); font-feature-settings: "tnum" 1; }
+.toc-row:nth-child(2) { top: calc(12 * var(--baseline)); }
+.toc-row:nth-child(3) { top: calc(14.5 * var(--baseline)); }
+.toc-row:nth-child(4) { top: calc(17 * var(--baseline)); }
+
+/* section dividers — the deep steel sheet, same grid drawn in paper alpha */
+.divider { justify-content: flex-start; background: var(--color-accent-900); color: var(--color-bg); }
+.divider .board { --board-rule: color-mix(in srgb, var(--color-bg) 9%, transparent); }
+.divider .board > .corner { color: color-mix(in srgb, var(--color-bg) 55%, transparent); }
+.divider .rise { position: absolute; inset: 0 var(--pad-x); }
+.page-corner { position: absolute; width: 15px; height: 15px; color: color-mix(in srgb, var(--color-bg) 55%, transparent); }
+.page-corner::before, .page-corner::after { content: ""; position: absolute; background: currentColor; }
+.page-corner::before { left: 7px; top: 0; width: 1px; height: 100%; }
+.page-corner::after  { top: 7px; left: 0; width: 100%; height: 1px; }
+.page-corner.tl { top: 41px; left: 41px; }
+.page-corner.tr { top: 41px; right: 41px; }
+.page-corner.bl { bottom: 41px; left: 41px; }
+.page-corner.br { bottom: 41px; right: 41px; }
+.ghost-num {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: 480px; line-height: 1; color: var(--color-accent-700);
+  position: absolute; top: calc(12.5 * var(--baseline) - 1cap);
+  text-box: trim-both cap alphabetic; margin-left: -0.036em;
+}
+.divider .slide-title { position: absolute; top: calc(17 * var(--baseline) - 1cap); }
+
+/* registration crosses */
+.board > .corner { position: absolute; width: 15px; height: 15px; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.board > .corner::before, .board > .corner::after { content: ""; position: absolute; background: currentColor; }
+.board > .corner::before { left: 7px; top: 0; width: 1px; height: 100%; }
+.board > .corner::after  { top: 7px; left: 0; width: 100%; height: 1px; }
+.board > .corner.tl { top: -8px; left: -8px; }
+.board > .corner.tr { top: -8px; right: -8px; }
+.board > .corner.bl { bottom: -8px; left: -8px; }
+.board > .corner.br { bottom: -8px; right: -8px; }
+
+/* content slides */
+.content { padding-top: calc(5 * var(--baseline)); }
+.content > .slide-title { margin-top: -1cap; }
+.content > .bullets { margin-top: calc(2.5 * var(--baseline) - 1cap); }
+.content > .table { margin-top: calc(0.5 * var(--baseline)); }
+.content > .chart-caption { margin-top: calc(2 * var(--baseline) - 1cap); }
+.bullets { display: flex; flex-direction: column; max-width: 1400px; margin: 0; padding: 0; list-style: none; font-size: var(--type-body); }
+.bullets li { position: relative; line-height: var(--baseline); text-box: trim-both cap alphabetic; }
+.bullets li + li { margin-top: calc(2.5 * var(--baseline) - 1cap); }
+.bullets li::before, .bullets li::after { content: ""; position: absolute; background: var(--color-accent); }
+.bullets li::before { left: -37px; top: calc(0.5cap - 8px); width: 2px; height: 16px; }
+.bullets li::after  { left: -44px; top: calc(0.5cap - 1px); width: 16px; height: 2px; }
+
+/* column layouts — the board's own bays */
+.cols { display: grid; column-gap: var(--baseline); margin-top: calc(2.5 * var(--baseline)); }
+.cols-2 { grid-template-columns: 816px 816px; }
+.cols-3 { grid-template-columns: repeat(3, 384px); }
+.cols h3 { font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: var(--type-subtitle); line-height: var(--baseline); margin: 0; margin-top: -1cap;
+  text-box: trim-both cap alphabetic; }
+.cols p { font-size: var(--type-small); line-height: var(--baseline); margin: 0;
+  margin-top: calc(2 * var(--baseline) - 1cap); text-box: trim-both cap alphabetic; }
+
+/* quadrants — the board IS the matrix */
+.quad { display: grid; grid-template-columns: 816px 816px; column-gap: var(--baseline);
+  grid-template-rows: calc(5 * var(--baseline)) calc(5 * var(--baseline));
+  margin-top: calc(2.5 * var(--baseline)); }
+.quad h3 { font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: var(--type-subtitle); line-height: var(--baseline); margin: 0; margin-top: -1cap;
+  text-box: trim-both cap alphabetic; }
+.quad p { font-size: var(--type-small); line-height: var(--baseline); margin: 0;
+  margin-top: calc(2 * var(--baseline) - 1cap); text-box: trim-both cap alphabetic; }
+.quad-axis { display: flex; justify-content: space-between; margin-top: -1cap;
+  font-size: var(--type-kicker); letter-spacing: 0.08em;
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.quad-axis span { text-box: trim-both cap alphabetic; }
+
+/* data table — the board rules it */
+.slide .table { max-width: 1680px; width: 1680px; font-size: 29px; font-feature-settings: "tnum" 1;
+  table-layout: fixed; border-collapse: collapse; }
+.slide .table th:nth-child(-n+3) { width: 432px; }
+.slide .table thead tr { height: calc(2 * var(--baseline)); }
+.slide .table tbody tr { height: calc(2.5 * var(--baseline)); }
+.slide .table th, .slide .table td {
+  text-box: trim-both cap alphabetic; text-align: left; font-weight: 400;
+  border: none; background: none; vertical-align: bottom;
+  padding: 0 24px calc(0.5 * var(--baseline)) 0;
+}
+.slide .table th { font-size: var(--type-kicker); }
+.slide .table thead th { padding-bottom: 0; }
+.slide .table tbody tr:hover { background: none; }
+.slide .table th:first-child, .slide .table td:first-child { padding-left: 0; position: relative; }
+.slide .table th:last-child, .slide .table td:last-child { padding-right: 0; }
+.slide .table .lv { color: var(--color-accent); font-family: var(--font-heading); letter-spacing: 0.08em; }
+.slide .table .no { color: color-mix(in srgb, var(--color-text) 45%, transparent); }
+
+/* hero figure */
+.hero { justify-content: flex-start; }
+.hero-num {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: 432px; line-height: 1; margin: 0; color: var(--color-accent);
+  position: absolute; left: var(--pad-x); top: calc(12.5 * var(--baseline) - 1cap);
+  text-box: trim-both cap alphabetic; margin-left: -0.010em;
+}
+.hero-caption { font-size: var(--type-small); line-height: var(--baseline); margin: 0;
+  position: absolute; left: 984px; top: calc(14.5 * var(--baseline) - 1cap); max-width: 816px;
+  text-box: trim-both cap alphabetic; }
+
+/* folder tree — one row per gridline half-step; depth reads as indent, and
+   each nested row hangs a hairline tick left of its name */
+.tree { margin-top: calc(2.5 * var(--baseline) - 1cap); font-size: 30px; font-feature-settings: "tnum" 1; }
+.tree-row { display: grid; grid-template-columns: 984px 1fr; height: var(--baseline); }
+.tree-name { position: relative; line-height: var(--baseline); text-box: trim-both cap alphabetic; }
+.tree-note { font-size: var(--type-small); line-height: var(--baseline); text-box: trim-both cap alphabetic;
+  color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.tree-row.l1 .tree-name { color: var(--color-accent-800); font-weight: 500; }
+.tree-row.l2 .tree-name { padding-left: 96px; }
+.tree-row.l3 .tree-name { padding-left: 192px; }
+.tree-row.l4 .tree-name { padding-left: 288px; color: color-mix(in srgb, var(--color-text) 70%, transparent); }
+.tree-row.l2 .tree-name::before, .tree-row.l3 .tree-name::before, .tree-row.l4 .tree-name::before {
+  content: ""; position: absolute; top: 23px; width: 24px; height: 1px; background: var(--color-accent);
+}
+.tree-row.l2 .tree-name::before { left: 48px; }
+.tree-row.l3 .tree-name::before { left: 144px; }
+.tree-row.l4 .tree-name::before { left: 240px; }
+
+/* naming examples */
+.ex { list-style: none; margin: calc(2 * var(--baseline) - 1cap) 0 0; padding: 0;
+  font-size: var(--type-small); font-feature-settings: "tnum" 1; }
+.ex li { line-height: var(--baseline); text-box: trim-both cap alphabetic; }
+.ex li + li { margin-top: calc(var(--baseline) - 1cap); }
+.ex-bad li { color: color-mix(in srgb, var(--color-text) 55%, transparent); text-decoration: line-through; }
+.ex-good li { color: var(--color-accent-800); }
+.pattern { position: absolute; left: var(--pad-x); top: calc(15 * var(--baseline) - 1cap);
+  margin: 0; font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: var(--type-subtitle); line-height: var(--baseline); color: var(--color-accent-700);
+  text-box: trim-both cap alphabetic; font-feature-settings: "tnum" 1; }
+
+/* screenshot slide — copy on the axis, the figure on columns 3-4 */
+.split { flex-direction: row; align-items: flex-start; gap: 0; padding-top: calc(5 * var(--baseline)); }
+.split-copy { flex: none; width: 768px; display: flex; flex-direction: column; }
+.split-copy .slide-title { margin-top: -1cap; }
+.split-copy .bullets { margin-top: calc(2.5 * var(--baseline) - 1cap); max-width: 768px; font-size: var(--type-small); }
+.split-copy .bullets li + li { margin-top: calc(1.5 * var(--baseline) - 1cap); }
+.split-figure { position: absolute; left: 984px; top: calc(5 * var(--baseline)); width: 816px; height: calc(14.5 * var(--baseline)); margin: 0; background: var(--color-surface); }
+.split-figure image-slot { width: 100%; height: 100%; }
+.split-figure > .corner { pointer-events: none; position: absolute; width: 15px; height: 15px; color: color-mix(in srgb, var(--color-text) 55%, transparent); }
+.split-figure > .corner::before, .split-figure > .corner::after { content: ""; position: absolute; background: currentColor; }
+.split-figure > .corner::before { left: 7px; top: 0; width: 1px; height: 100%; }
+.split-figure > .corner::after { top: 7px; left: 0; width: 100%; height: 1px; }
+.split-figure > .corner.tl { top: -8px; left: -8px; }
+.split-figure > .corner.tr { top: -8px; right: -8px; }
+.split-figure > .corner.bl { bottom: -8px; left: -8px; }
+.split-figure > .corner.br { bottom: -8px; right: -8px; }
+
+/* timeline figure — the line sits on the group-4 top rule */
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--font-body); font-size: 24px;
+  fill: color-mix(in srgb, var(--color-text) 55%, transparent); font-feature-settings: "tnum" 1; }
+.chart .tl-line { stroke: var(--color-divider); stroke-width: 1; }
+.chart .tl-node { stroke: var(--color-neutral-600); stroke-width: 1.5; }
+.chart .tl-node-hi-fill { fill: var(--color-accent); }
+.chart .tl-node-hi { stroke: var(--color-bg); stroke-width: 1.5; }
+.chart .tl-date { fill: color-mix(in srgb, var(--color-text) 55%, transparent); letter-spacing: 0.08em; }
+.chart .tl-date-hi { fill: var(--color-accent-700); letter-spacing: 0.08em; }
+.chart .tl-label { fill: var(--color-text); font-size: 30px; font-family: var(--font-heading); font-weight: var(--font-heading-weight); }
+.chart-caption { font-size: 25px; line-height: var(--baseline); max-width: 88ch; margin: 0; text-box: trim-both cap alphabetic; }
+.fig-timeline { margin-top: calc(3 * var(--baseline)) !important; }
+
+/* quote */
+.quote { justify-content: flex-start; }
+.quote .rise { position: absolute; inset: 0 var(--pad-x); }
+.quote blockquote {
+  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
+  font-size: 64px; line-height: calc(2 * var(--baseline)); letter-spacing: -0.01em;
+  max-width: 1400px; margin: 0; margin-top: calc(7.5 * var(--baseline) - 1cap);
+  text-box: trim-both cap alphabetic;
+}
+.quote figcaption { font-size: var(--type-small); margin: 0;
+  position: absolute; top: calc(14.5 * var(--baseline) - 1cap);
+  text-box: trim-both cap alphabetic; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-deck-active] .rise { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+}
+</style>
+</helmet>
+<template id="__bundler_thumbnail"><svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="240" fill="#1c2b33"/><g fill="none" stroke="#ff5f1f" stroke-width="6"><path d="M72 96h44l12 12h40v56H72z"/><path d="M72 96V80h30l12 16"/></g></svg></template>
+<x-import component-from-global-scope="deck-stage" from="./deck-stage.js" width="1920" height="1080" hint-size="100%,100%">
+
+  <section class="slide cover" data-label="표지" data-screen-label="01" data-speaker-notes="오늘 15분 동안 다룰 것: 폴더 구조는 취향이 아니라 운영 규칙이라는 점. IT 거버넌스 관점과 팀 운영 관점을 함께 봅니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker k-right"><span>DROPBOX OPERATIONS</span></div>
+    <div class="rise">
+      <h1 class="display">폴더 구조</h1>
+      <p class="cover-sub cover-sub-a text-muted">대규모 조직의 Dropbox 운영 표준</p>
+      <p class="cover-sub cover-sub-b text-muted">부서 중심 계층, 명명 규칙, 그룹 기반 권한, 아카이브 정책 — 팀이 파일을 찾는 데 쓰는 시간을 줄이기 위한 네 가지 합의.</p>
+    </div>
+    <div class="pin-bottom meta"><span>IT · 정보관리팀</span><span>·</span><span>2026</span></div>
+  </section>
+
+  <section class="slide content" data-label="목차" data-screen-label="02" data-speaker-notes="네 개 섹션. 앞의 두 개는 구조, 뒤의 두 개는 통제와 운영입니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <h2 class="slide-title">목차</h2>
+    <div class="toc rise">
+      <div class="toc-row"><span class="toc-num">01</span><span class="toc-label">기본 원칙</span></div>
+      <div class="toc-row"><span class="toc-num">02</span><span class="toc-label">명명 규칙</span></div>
+      <div class="toc-row"><span class="toc-num">03</span><span class="toc-label">권한과 공유</span></div>
+      <div class="toc-row"><span class="toc-num">04</span><span class="toc-label">운영과 도입</span></div>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide divider" data-label="01 기본 원칙" data-screen-label="03" data-speaker-notes="첫 번째 섹션. 구조를 정하기 전에 합의해야 하는 원칙입니다.">
+    <i class="page-corner tl"></i><i class="page-corner tr"></i><i class="page-corner bl"></i><i class="page-corner br"></i>
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="rise">
+      <div class="ghost-num">01</div>
+      <h2 class="slide-title">기본 원칙</h2>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="설계 3원칙" data-screen-label="04" data-speaker-notes="세 문장만 기억하면 됩니다. 특히 세 번째 — 폴더 하나에 소유 부서 하나.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>01 · 기본 원칙</span></div>
+    <h2 class="slide-title">설계 3원칙</h2>
+    <ul class="bullets rise">
+      <li>구조는 조직도가 아니라 업무 흐름을 따른다 — 개편에도 살아남는 이름을 쓴다</li>
+      <li>깊이는 4단, 한 폴더의 하위 항목은 열다섯 개 이내로 유지한다</li>
+      <li>폴더마다 소유 부서(owner)를 하나 지정하고, 권한은 그룹으로만 부여한다</li>
+    </ul>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide hero" data-label="폴더 깊이" data-screen-label="05" data-speaker-notes="숫자 하나로 정리: 4단. 5단 이상 내려가면 검색으로 찾는 게 빨라지고, 그 시점부터 구조는 의미를 잃습니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>01 · 기본 원칙</span></div>
+    <p class="hero-num rise">4</p>
+    <p class="hero-caption text-muted">팀 스페이스 루트부터 문서가 놓이는 폴더까지 최대 4단. 5단을 넘기면 구성원은 구조를 따라가지 않고 검색에 의존하기 시작하고, 권한 상속 관계도 추적하기 어려워집니다.</p>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="표준 계층 모델" data-screen-label="06" data-speaker-notes="핵심 도식. L1은 부서, L2는 기능, L3은 프로젝트·고객·연도, L4는 문서 종류. 번호 접두어가 정렬 순서를 고정합니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>01 · 기본 원칙</span></div>
+    <h2 class="slide-title">표준 계층 모델</h2>
+    <div class="tree rise">
+      <div class="tree-row l1"><span class="tree-name">00_전사공통</span><span class="tree-note">전사 보기 전용 · Company-wide</span></div>
+      <div class="tree-row l1"><span class="tree-name">10_영업</span><span class="tree-note">L1 부서 팀 폴더 · Department</span></div>
+      <div class="tree-row l2"><span class="tree-name">10-1_고객사</span><span class="tree-note">L2 업무 기능 · Function</span></div>
+      <div class="tree-row l3"><span class="tree-name">ACME_2026</span><span class="tree-note">L3 프로젝트·고객 · Project</span></div>
+      <div class="tree-row l4"><span class="tree-name">01_계약</span><span class="tree-note">L4 문서 종류 · Document type</span></div>
+      <div class="tree-row l4"><span class="tree-name">02_제안</span><span class="tree-note"></span></div>
+      <div class="tree-row l3"><span class="tree-name">GLOBEX_2026</span><span class="tree-note"></span></div>
+      <div class="tree-row l2"><span class="tree-name">10-2_영업자료</span><span class="tree-note">최신본이 놓이는 단 한 곳</span></div>
+      <div class="tree-row l1"><span class="tree-name">20_마케팅</span><span class="tree-note"></span></div>
+      <div class="tree-row l2"><span class="tree-name">20-1_캠페인</span><span class="tree-note"></span></div>
+      <div class="tree-row l3"><span class="tree-name">2026Q3_브랜드리뉴얼</span><span class="tree-note"></span></div>
+      <div class="tree-row l1"><span class="tree-name">90_아카이브</span><span class="tree-note">분기마다 이관 · Archive</span></div>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="팀 폴더와 개인 폴더" data-screen-label="07" data-speaker-notes="가장 흔한 갈등 지점. 개인 폴더는 작업 중인 초안까지만, 공유가 필요해지는 순간 팀 폴더로 옮깁니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>01 · 기본 원칙</span></div>
+    <h2 class="slide-title">팀 폴더와 개인 폴더</h2>
+    <div class="cols cols-2 rise">
+      <div>
+        <h3>팀 폴더 · Team folder</h3>
+        <p>업무 산출물의 원본이 사는 곳. 담당자가 바뀌어도 남아야 하는 파일은 예외 없이 여기에 두고, 접근은 부서 그룹으로 부여합니다.</p>
+      </div>
+      <div>
+        <h3>개인 폴더 · My files</h3>
+        <p>작업 중인 초안과 개인 참고자료까지. 두 명 이상이 봐야 하는 순간 팀 폴더로 이동 — 개인 폴더에서 공유 링크를 만들지 않습니다.</p>
+      </div>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide divider" data-label="02 명명 규칙" data-screen-label="08" data-speaker-notes="두 번째 섹션. 이름 규칙은 구조보다 지키기 어렵지만, 검색 품질을 결정합니다.">
+    <i class="page-corner tl"></i><i class="page-corner tr"></i><i class="page-corner bl"></i><i class="page-corner br"></i>
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="rise">
+      <div class="ghost-num">02</div>
+      <h2 class="slide-title">명명 규칙</h2>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="폴더 이름 규칙" data-screen-label="09" data-speaker-notes="레벨별 패턴 표. 번호 접두어 덕분에 알파벳 정렬이 아니라 업무 순서로 정렬됩니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>02 · 명명 규칙</span></div>
+    <h2 class="slide-title">폴더 이름 규칙</h2>
+    <table class="table rise">
+      <thead>
+        <tr><th>레벨</th><th>패턴</th><th>예시</th><th>원칙</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="lv">L1</span> 부서</td><td>NN_부서명</td><td>10_영업</td><td>번호는 10 단위로 비워 둔다</td></tr>
+        <tr><td><span class="lv">L2</span> 기능</td><td>NN-N_기능명</td><td>10-1_고객사</td><td>상위 번호를 물려받는다</td></tr>
+        <tr><td><span class="lv">L3</span> 프로젝트</td><td>고객사_연도 · 연도Q_이름</td><td>ACME_2026</td><td>연도를 반드시 포함한다</td></tr>
+        <tr><td><span class="lv">L4</span> 문서 종류</td><td>NN_종류</td><td>01_계약</td><td>사람 이름은 쓰지 않는다</td></tr>
+      </tbody>
+    </table>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="파일 이름 규칙" data-screen-label="10" data-speaker-notes="왼쪽은 실제로 자주 보는 이름들, 오른쪽이 표준. 버전은 파일명에 v로 남기고 최종·최종수정 같은 말은 쓰지 않습니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>02 · 명명 규칙</span></div>
+    <h2 class="slide-title">파일 이름 규칙</h2>
+    <div class="cols cols-2 rise">
+      <div>
+        <h3>지양 · Avoid</h3>
+        <ul class="ex ex-bad">
+          <li>제안서_최종_최종_v3.pptx</li>
+          <li>회의록(김대리 수정).docx</li>
+          <li>새 폴더/문서1.xlsx</li>
+        </ul>
+      </div>
+      <div>
+        <h3>권장 · Standard</h3>
+        <ul class="ex ex-good">
+          <li>260315_ACME_제안서_v3.pptx</li>
+          <li>260318_주간회의록_영업.docx</li>
+          <li>2026Q1_매출집계_v2.xlsx</li>
+        </ul>
+      </div>
+    </div>
+    <p class="pattern">YYMMDD_문서명_버전 — 날짜는 앞에, 버전은 뒤에</p>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide divider" data-label="03 권한과 공유" data-screen-label="11" data-speaker-notes="세 번째 섹션. 구조가 좋아도 권한이 개별 초대로 흘러가면 무너집니다.">
+    <i class="page-corner tl"></i><i class="page-corner tr"></i><i class="page-corner bl"></i><i class="page-corner br"></i>
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="rise">
+      <div class="ghost-num">03</div>
+      <h2 class="slide-title">권한과 공유</h2>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="권한 매트릭스" data-screen-label="12" data-speaker-notes="권한은 L1·L2에서만 부여하고 하위는 상속받습니다. 개별 폴더 예외는 승인 절차를 거칩니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>03 · 권한과 공유</span></div>
+    <h2 class="slide-title">권한 매트릭스</h2>
+    <table class="table rise">
+      <thead>
+        <tr><th>대상 그룹</th><th>전사공통</th><th>소속 부서 폴더</th><th>고객사·프로젝트 폴더</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>부서원</td><td>보기</td><td>편집</td><td>편집</td></tr>
+        <tr><td>부서 리더</td><td>보기</td><td>편집 · 관리</td><td>편집 · 관리</td></tr>
+        <tr><td>유관 부서</td><td>보기</td><td>보기</td><td class="no">요청 시 개별 승인</td></tr>
+        <tr><td>외부 파트너</td><td class="no">없음</td><td class="no">없음</td><td>파트너 폴더만 편집</td></tr>
+      </tbody>
+    </table>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide split" data-label="외부 공유 관리" data-screen-label="13" data-speaker-notes="관리 콘솔 화면 자리입니다. 공유 링크 설정 화면을 캡처해 넣으면 설명이 훨씬 빨라집니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="split-copy">
+      <div class="kicker"><span>03 · 권한과 공유</span></div>
+      <h2 class="slide-title">외부 공유 관리</h2>
+      <ul class="bullets rise">
+        <li>외부 협업은 전용 파트너 폴더에서만 — 내부 팀 폴더는 링크를 만들지 않습니다</li>
+        <li>모든 외부 링크에 만료일과 비밀번호를 기본값으로 적용합니다</li>
+        <li>분기마다 활성 링크를 점검하고 종료된 프로젝트의 접근을 회수합니다</li>
+      </ul>
+    </div>
+    <figure class="split-figure blueprint rise">
+      <image-slot id="shot-external-share" shape="rect" fit="contain" placeholder="공유 설정 화면 캡처를 여기에" role="img" aria-label="Dropbox 공유 설정 화면 캡처 자리"></image-slot>
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+    </figure>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide divider" data-label="04 운영과 도입" data-screen-label="14" data-speaker-notes="마지막 섹션. 구조는 만드는 것보다 유지하는 게 어렵습니다.">
+    <i class="page-corner tl"></i><i class="page-corner tr"></i><i class="page-corner bl"></i><i class="page-corner br"></i>
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="rise">
+      <div class="ghost-num">04</div>
+      <h2 class="slide-title">운영과 도입</h2>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="보관 3단계" data-screen-label="15" data-speaker-notes="활성·보관·아카이브 세 단계. 삭제는 기본이 아니고, 이동이 기본입니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>04 · 운영과 도입</span></div>
+    <h2 class="slide-title">보관 3단계</h2>
+    <div class="cols cols-3 rise">
+      <div>
+        <h3>활성 · Active</h3>
+        <p>진행 중인 프로젝트. 부서 폴더 안에 그대로 두고 편집 권한을 유지합니다.</p>
+      </div>
+      <div>
+        <h3>보관 · Closed</h3>
+        <p>종료 후 3개월. 같은 자리에 두되 보기 전용으로 전환합니다.</p>
+      </div>
+      <div>
+        <h3>아카이브 · Archive</h3>
+        <p>90_아카이브로 연도별 이관. 부서 리더와 IT만 접근합니다.</p>
+      </div>
+    </div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="흔한 실수" data-screen-label="16" data-speaker-notes="네 가지 안티패턴. 대부분 조직에서 최소 두 개는 발견됩니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>04 · 운영과 도입</span></div>
+    <h2 class="slide-title">흔한 실수 네 가지</h2>
+    <div class="quad rise">
+      <div>
+        <h3>개인 폴더가 팀 저장소</h3>
+        <p>담당자가 퇴사하면 산출물이 함께 사라집니다.</p>
+      </div>
+      <div>
+        <h3>여섯 단 넘는 깊이</h3>
+        <p>아무도 구조를 따라가지 않고 검색만 씁니다.</p>
+      </div>
+      <div>
+        <h3>폴더마다 개별 초대</h3>
+        <p>권한 현황을 누구도 설명할 수 없게 됩니다.</p>
+      </div>
+      <div>
+        <h3>같은 자료가 세 곳에</h3>
+        <p>최신본이 어느 것인지 매번 확인해야 합니다.</p>
+      </div>
+    </div>
+    <div class="quad-axis" aria-hidden="true"><span>구조 문제</span><span>운영 문제</span></div>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide content" data-label="도입 로드맵" data-screen-label="17" data-speaker-notes="16주 계획. 지금은 파일럿 준비 단계 — 두 개 부서를 먼저 옮겨 규칙을 검증합니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>04 · 운영과 도입</span></div>
+    <h2 class="slide-title">도입 로드맵</h2>
+    <figure class="rise fig-timeline">
+      <svg class="chart" viewBox="0 0 1680 240" role="img" aria-label="도입 로드맵 타임라인: 1주 현황 진단, 4주 표준 설계, 7주 파일럿 두 개 부서, 11주 전사 이관, 16주 정착 점검. 현재 단계는 파일럿.">
+      <line class="tl-line" x1="0" y1="96" x2="1680" y2="96"/>
+      <text class="tl-date" x="0" y="62">WEEK 1</text>
+      <text class="tl-date" x="360" y="62">WEEK 4</text>
+      <text class="tl-date-hi" x="720" y="62">WEEK 7</text>
+      <text class="tl-date" x="1080" y="62">WEEK 11</text>
+      <text class="tl-date" x="1440" y="62">WEEK 16</text>
+      <g class="tl-node"><line x1="8" y1="88" x2="8" y2="104"/><line x1="0" y1="96" x2="16" y2="96"/></g>
+      <g class="tl-node"><line x1="368" y1="88" x2="368" y2="104"/><line x1="360" y1="96" x2="376" y2="96"/></g>
+      <rect class="tl-node-hi-fill" x="720" y="88" width="16" height="16"/>
+      <g class="tl-node-hi"><line x1="728" y1="91" x2="728" y2="101"/><line x1="723" y1="96" x2="733" y2="96"/></g>
+      <g class="tl-node"><line x1="1088" y1="88" x2="1088" y2="104"/><line x1="1080" y1="96" x2="1096" y2="96"/></g>
+      <g class="tl-node"><line x1="1448" y1="88" x2="1448" y2="104"/><line x1="1440" y1="96" x2="1456" y2="96"/></g>
+      <text class="tl-label" x="0" y="158">현황 진단</text>
+      <text class="tl-label" x="360" y="158">표준 설계</text>
+      <text class="tl-label" x="720" y="158">파일럿</text>
+      <text class="tl-label" x="1080" y="158">전사 이관</text>
+      <text class="tl-label" x="1440" y="158">정착 점검</text>
+      <text x="0" y="216">기존 폴더·권한 조사</text>
+      <text x="360" y="216">계층·명명 확정</text>
+      <text x="720" y="216">두 개 부서 선행</text>
+      <text x="1080" y="216">부서별 순차 이동</text>
+      <text x="1440" y="216">분기 점검 정례화</text>
+      </svg>
+    </figure>
+    <p class="chart-caption text-muted">파일럿에서 규칙을 고치고 전사 이관에 들어갑니다. 이관은 부서 단위로, 옮긴 부서는 이전 폴더를 보기 전용으로 잠급니다.</p>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+  <section class="slide quote" data-label="마무리" data-screen-label="18" data-speaker-notes="마지막 한 문장. 구조를 지키는 비용보다 못 찾는 비용이 큽니다. 질문 받겠습니다.">
+    <div class="board" aria-hidden="true"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div>
+    <div class="kicker"><span>04 · 운영과 도입</span></div>
+    <figure class="rise">
+      <blockquote>좋은 폴더 구조는 설명이 필요하지 않습니다. 새로 온 사람이 물어보지 않고 파일을 놓을 자리를 찾는다면, 그 구조는 작동하는 것입니다.</blockquote>
+      <figcaption class="text-muted">문의 — IT · 정보관리팀</figcaption>
+    </figure>
+    <div class="page-foot" aria-hidden="true"></div>
+  </section>
+
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;footNote&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;내부용 · 2026&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;페이지 furniture&quot;}, &quot;pageFurniture&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;페이지 furniture&quot;}, &quot;showGrid&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;레이아웃&quot;}}">
+class Component extends DCLogic {
+  componentDidMount() { this.apply(); }
+  componentDidUpdate() { this.apply(); }
+  apply() {
+    const stage = this.el?.querySelector?.('deck-stage') || document.querySelector('deck-stage');
+    if (!stage) { requestAnimationFrame(() => this.apply()); return; }
+    const note = this.props.footNote ?? '내부용 · 2026';
+    stage.style.setProperty('--page-foot-note', JSON.stringify(note));
+    const furniture = this.props.pageFurniture ?? true;
+    stage.toggleAttribute('data-no-page-furniture', !furniture);
+    const grid = this.props.showGrid ?? true;
+    stage.style.setProperty('--board-visibility', grid ? 'visible' : 'hidden');
+    stage.querySelectorAll?.('.board').forEach((b) => { b.style.visibility = grid ? '' : 'hidden'; });
+  }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
